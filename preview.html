@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>セノッピーチュアブル AB比較 — Embedding 2.0 ベクトル分析版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;color:#e0e0e0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;overflow:hidden;height:100vh}
+.header{background:#12121c;border-bottom:1px solid #2a2a4a;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;height:60px}
+.header h1{font-size:16px;color:#fff}
+.header .badge-a{background:#64b5f6;color:#000;padding:2px 10px;border-radius:4px;font-weight:700;font-size:13px;margin-right:4px}
+.header .badge-b{background:#ff8a65;color:#000;padding:2px 10px;border-radius:4px;font-weight:700;font-size:13px;margin-right:4px}
+.header .dl-area{display:flex;gap:6px}
+.dl-btn{padding:6px 12px;background:#2a2a4a;border:1px solid #3a3a5a;color:#ccc;border-radius:4px;cursor:pointer;font-size:11px;text-decoration:none}
+.dl-btn:hover{background:#3a3a5a;color:#fff}
+.tabs{display:flex;background:#12121c;border-bottom:1px solid #2a2a4a}
+.tab{padding:10px 20px;cursor:pointer;color:#888;font-size:13px;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:#fff}
+.tab.active{color:#fff;border-bottom-color:#64b5f6}
+.panel{display:none;height:calc(100vh - 110px)}
+.panel.active{display:flex;flex-direction:column}
+#tab-overview{padding:20px;overflow-y:auto;display:none}
+#tab-overview.active{display:block}
+.overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.card{background:#1a1a24;border:1px solid #2a2a4a;border-radius:8px;padding:16px}
+.card h3{font-size:14px;margin-bottom:10px}
+.card-a{border-left:3px solid #64b5f6}
+.card-b{border-left:3px solid #ff8a65}
+.card .label{font-size:11px;color:#888;margin-bottom:4px}
+.card .value{font-size:14px;color:#e0e0e0;margin-bottom:8px}
+.card .value.highlight{color:#ff8a65;font-weight:700}
+.vector-card{background:#1a1a24;border:1px solid #2a2a4a;border-radius:8px;padding:16px;margin-bottom:20px}
+.vector-card h3{font-size:14px;margin-bottom:12px;color:#69f0ae}
+.metric-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.metric-label{font-size:12px;color:#888;width:200px}
+.metric-bar{flex:1;height:20px;background:#1f1f30;border-radius:4px;overflow:hidden;position:relative}
+.metric-fill{height:100%;border-radius:4px;transition:width .5s}
+.metric-val{font-size:12px;color:#fff;position:absolute;right:8px;top:2px}
+.change-list{list-style:none}
+.change-list li{padding:6px 0;border-bottom:1px solid #1f1f30;font-size:13px}
+.change-list .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;margin-right:6px}
+.tag-add{background:#69f0ae33;color:#69f0ae}
+.tag-mod{background:#ff8a6533;color:#ff8a65}
+.tag-del{background:#ff5c5c33;color:#ff5c5c}
+.full-article-view{display:flex;flex-direction:column;height:100%}
+.full-article-toolbar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#12121c;border-bottom:1px solid #2a2a4a}
+.fa-view-btn{padding:6px 14px;border:1px solid #2a2a4a;background:transparent;color:#888;border-radius:4px;cursor:pointer;font-size:12px}
+.fa-view-btn.active{background:#2a2a4a;color:#fff}
+.fa-sync-btn{margin-left:auto;padding:6px 14px;border:1px solid #69f0ae44;background:transparent;color:#69f0ae;border-radius:4px;cursor:pointer;font-size:12px}
+.fa-sync-btn.off{color:#888;border-color:#2a2a4a}
+.full-article-labels{display:flex;padding:6px 16px;background:#0f0f18}
+.full-article-label{flex:1;display:flex;align-items:center;gap:8px;font-size:12px}
+.full-article-label:first-child{border-right:2px solid #2a2a4a;padding-right:16px}
+.fa-badge{padding:2px 8px;border-radius:3px;font-weight:700;font-size:11px}
+.fa-badge-a{background:#64b5f6;color:#000}
+.fa-badge-b{background:#ff8a65;color:#000}
+.fa-concept{color:#ccc;font-size:12px}
+.full-article-frames{flex:1;display:flex;min-height:0}
+.frame-wrap{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.frame-wrap:first-child{border-right:2px solid #2a2a4a}
+.frame-wrap iframe{width:100%;border:none;background:#fff;display:block;overflow:hidden}
+#tab-changes{padding:20px;overflow-y:auto;display:none}
+#tab-changes.active{display:block}
+.change-section{background:#1a1a24;border:1px solid #2a2a4a;border-radius:8px;margin-bottom:16px;overflow:hidden}
+.change-header{padding:10px 16px;background:#1f1f30;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.change-body{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #2a2a4a}
+.change-col{padding:12px 16px;font-size:13px;line-height:1.6}
+.change-col:first-child{border-right:1px solid #2a2a4a;background:#0d1b2a22}
+.change-col:last-child{background:#2a140d22}
+.change-col .col-label{font-size:10px;color:#888;margin-bottom:4px;text-transform:uppercase}
+.change-col .old-text{color:#64b5f6}
+.change-col .new-text{color:#ff8a65}
+.change-col .added{background:#69f0ae22;padding:2px 4px;border-radius:2px}
+#tab-learn{padding:20px;overflow-y:auto;display:none}
+#tab-learn.active{display:block}
+.learn-card{background:#1a1a24;border:1px solid #2a2a4a;border-radius:8px;padding:16px;margin-bottom:16px}
+.learn-card h3{font-size:14px;margin-bottom:8px}
+.learn-card.win{border-left:3px solid #69f0ae}
+.learn-card.lose{border-left:3px solid #ffab91}
+.learn-card p{font-size:13px;line-height:1.6;color:#ccc}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>
+    <span class="badge-a">A</span> 現行版
+    <span style="margin:0 8px;color:#555">vs</span>
+    <span class="badge-b">B</span> Embedding 2.0 ベクトル改善版
+    <span style="margin-left:12px;font-size:12px;color:#888">セノッピーチュアブル</span>
+  </h1>
+  <div class="dl-area">
+    <a class="dl-btn" href="./a-pattern.html" download="A-pattern-senoppy.html">A案 DL</a>
+    <a class="dl-btn" href="./b-pattern.html" download="B-pattern-senoppy.html">B案 DL</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab" data-tab="tab-overview">概要</div>
+  <div class="tab active" data-tab="tab-full">全記事プレビュー</div>
+  <div class="tab" data-tab="tab-changes">変更箇所詳細</div>
+  <div class="tab" data-tab="tab-learn">whatWeLearn</div>
+</div>
+
+<div class="panel" id="tab-overview">
+  <div class="vector-card">
+    <h3>Embedding 2.0 ベクトル分析サマリー</h3>
+    <div class="metric-row">
+      <div class="metric-label">A案 ↔ 当たりCR重心</div>
+      <div class="metric-bar"><div class="metric-fill" style="width:72%;background:#64b5f6"><span class="metric-val">0.7208</span></div></div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-label">A案 ↔ ハズレCR重心</div>
+      <div class="metric-bar"><div class="metric-fill" style="width:71.5%;background:#ff5c5c"><span class="metric-val">0.7151</span></div></div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-label">当たりCR 内部一貫性</div>
+      <div class="metric-bar"><div class="metric-fill" style="width:91%;background:#69f0ae"><span class="metric-val">0.9105</span></div></div>
+    </div>
+    <p style="margin-top:12px;font-size:12px;color:#888">問題: A案は当たり(0.7208)とハズレ(0.7151)にほぼ等距離。勝ちCR方向に寄っていない。</p>
+  </div>
+  <div class="overview-grid">
+    <div class="card card-a">
+      <h3><span class="badge-a">A</span> 現行版</h3>
+      <div class="label">コンセプト</div><div class="value">説明型（成分教育 → オファー）</div>
+      <div class="label">フック</div><div class="value">権威訴求（プロ選手おすすめ）</div>
+      <div class="label">弱点</div><div class="value highlight">排除型フックなし / 変化の衝撃度弱 / 価格反論なし</div>
+    </div>
+    <div class="card card-b">
+      <h3><span class="badge-b">B</span> ベクトル改善版</h3>
+      <div class="label">コンセプト</div><div class="value">衝撃型（排除 → 結果 → 反論突破）</div>
+      <div class="label">追加要素</div><div class="value" style="color:#69f0ae">排除フック / 骨端線衝撃 / 変化爆発 / 価格先取り / 共済縮小</div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h3>変更箇所一覧（7箇所）</h3>
+    <ul class="change-list">
+      <li><span class="tag tag-add">追加</span>排除型フック「※170cm超えてる子は読まないで」</li>
+      <li><span class="tag tag-add">追加</span>「手の順もいつも先頭」（before強化）</li>
+      <li><span class="tag tag-add">追加</span>「成長期どころの騒ぎじゃない！」（衝撃ワード）</li>
+      <li><span class="tag tag-mod">変更</span>「肩を並べる」→「追い越して部活でもレギュラー獲得」</li>
+      <li><span class="tag tag-mod">変更</span>「カルシウムだけでは無意味」→「骨端線が閉じたら終わり」</li>
+      <li><span class="tag tag-mod">変更</span>「医師も推奨」→「嫌でも変わる！医師の92.6%が推奨」</li>
+      <li><span class="tag tag-add">追加</span>価格反論先取り「正直…ちょっと高い」→突破</li>
+      <li><span class="tag tag-del">縮小</span>共済・保険セクション最小化</li>
+    </ul>
+  </div>
+</div>
+
+<div class="panel active" id="tab-full">
+  <div class="full-article-view">
+    <div class="full-article-toolbar">
+      <button class="fa-view-btn active" data-faview="side">横並び</button>
+      <button class="fa-view-btn" data-faview="a-only">A のみ</button>
+      <button class="fa-view-btn" data-faview="b-only">B のみ</button>
+      <button class="fa-sync-btn" id="faSyncBtn">同期スクロール ON</button>
+    </div>
+    <div class="full-article-labels">
+      <div class="full-article-label">
+        <span class="fa-badge fa-badge-a">A</span>
+        <span class="fa-concept">現行版（説明型）</span>
+      </div>
+      <div class="full-article-label">
+        <span class="fa-badge fa-badge-b">B</span>
+        <span class="fa-concept">ベクトル改善版（衝撃型）</span>
+      </div>
+    </div>
+    <div class="full-article-frames" id="faFrames">
+      <div class="frame-wrap" id="faFrameA">
+        <iframe id="faIframeA" scrolling="no" src="./a-pattern.html"></iframe>
+      </div>
+      <div class="frame-wrap" id="faFrameB">
+        <iframe id="faIframeB" scrolling="no" src="./b-pattern.html"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="tab-changes">
+  <h2 style="font-size:16px;margin-bottom:16px">変更箇所詳細 — 7箇所</h2>
+  <div class="change-section">
+    <div class="change-header"><span class="tag tag-add">追加</span> 改善1: 排除型フック（冒頭）</div>
+    <div class="change-body">
+      <div class="change-col"><div class="col-label">A（現行）</div><div class="old-text">突然ですが</div></div>
+      <div class="change-col"><div class="col-label">B（改善）</div><div class="new-text"><span class="added">※すでに170cmを超えているお子さんは読まないでください</span><br><br>突然ですが</div></div>
+    </div>
+  </div>
+  <div class="change-section">
+    <div class="change-header"><span class="tag tag-add">追加</span> 改善2-A: before描写の強化</div>
+    <div class="change-body">
+      <div class="change-col"><div class="col-label">A</div><div class="old-text">ずっと背の順は一番前。<br>バスケでも補欠だし</div></div>
+      <div class="change-col"><div class="col-label">B</div><div class="new-text">ずっと背の順は一番前。<br><span class="added">手の順もいつも先頭だし</span><br>バスケでも補欠だし</div></div>
+    </div>
+  </div>
+  <div class="change-section">
+    <div class="change-header"><span class="tag tag-add">追加</span> 改善2-B: 衝撃ワード追加</div>
+    <div class="change-body">
+      <div class="change-col"><div class="col-label">A</div><div class="old-text">止まったと思った高2息子も・・・！！</div></div>
+      <div class="change-col"><div class="col-label">B</div><div class="new-text">止まったと思った高2息子も・・・！！<br><span class="added">成長期どころの騒ぎじゃない！</span></div></div>
+    </div>
+  </div>
+  <div class="change-section">
+    <div class="change-header"><span class="tag tag-mod">変更</span> 改善2-C: after描写の衝撃度アップ</div>
+    <div class="change-body">
+      <div class="change-col"><div class="col-label">A</div><div class="old-text">友達と肩を並べるほどに...！</div></div>
+      <div class="change-col"><div class="col-label">B</div><div class="new-text"><span class="added">追い越して部活でもレギュラー獲得するほどに...！</span></div></div>
+    </div>
+  </div>
+  <div class="change-section">
+    <div class="change-header"><span class="tag tag-mod">変更</span> 改善3: 教育パート見出し（骨端線衝撃）</div>
+    <div class="change-body">
+      <div class="change-col"><div class="col-label">A</div><div class="old-text">カルシウムだけでは無意味！？</div></div>
+      <div class="change-col"><div class="col-label">B</div><div class="new-text"><span class="added">骨端線が閉じたら終わり！？</span></div></div>
+    </div>
+  </div>
+  <div class="change-section">
+    <div class="change-header"><span class="tag tag-mod">変更</span> 改善3-B: 権威表現の強化</div>
+    <div class="change-body">
+      <div class="change-col"><div class="col-label">A</div><div class="old-text">医師も推奨するほど！</div></div>
+      <div class="change-col"><div class="col-label">B</div><div class="new-text"><span class="added">嫌でも変わる！医師の92.6%が推奨するほど！</span></div></div>
+    </div>
+  </div>
+  <div class="change-section">
+    <div class="change-header"><span class="tag tag-add">追加</span> 改善4: 価格反論の先取り</div>
+    <div class="change-body">
+      <div class="change-col"><div class="col-label">A</div><div class="old-text">「主婦は1円でも安くしたい！！」</div></div>
+      <div class="change-col"><div class="col-label">B</div><div class="new-text"><span class="added">「正直…ちょっと高い」<br>「買いたいけど、毎月は厳しい…」<br><br>そう思いますよね。私も最初はそうでした。</span><br><br>でも「主婦は1円でも安くしたい！！」</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="tab-learn">
+  <h2 style="font-size:16px;margin-bottom:16px">whatWeLearn — 勝敗シナリオ</h2>
+  <div class="learn-card win">
+    <h3 style="color:#69f0ae">IF B案が勝ったら</h3>
+    <p><strong>確定知見:</strong> セノッピーチュアブルのCVRは「説明型教育コンテンツ」より「衝撃型結果訴求」の方が効く。</p>
+    <p style="margin-top:8px"><strong>次のアクション:</strong></p>
+    <p>1. 排除型フックの表現バリエーションテスト</p>
+    <p>2. 骨端線の視覚要素追加テスト</p>
+    <p>3. 価格反論先取りの位置テスト</p>
+    <p>4. 他の成長期サプリ商材にも同パターンを横展開</p>
+  </div>
+  <div class="learn-card lose">
+    <h3 style="color:#ffab91">IF A案が勝ったら</h3>
+    <p><strong>確定知見:</strong> セノッピーの顧客層は「衝撃・煽り」より「丁寧な成分教育」を好む。信頼性重視のターゲット。</p>
+    <p style="margin-top:8px"><strong>次のアクション:</strong></p>
+    <p>1. 教育コンテンツの深掘り（図解・比較表の追加）</p>
+    <p>2. 医師推奨の見せ方強化</p>
+    <p>3. ママの口コミ数を増やすテスト</p>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>Embedding 2.0 ベクトル根拠</h3>
+    <p style="font-size:12px;color:#888;line-height:1.6;margin-top:8px">
+      DPro上位CR(予想消化>10万) 3件、小当たり(2-10万) 6件、ハズレ(<1万) 20件を<br>
+      Gemini Embedding 2.0 (gemini-embedding-2-preview, 3072dim) でベクトル化。<br>
+      当たりCR同士の内部一貫性: 0.9105（強い勝ちパターン存在）<br>
+      A案は当たり(0.7208)とハズレ(0.7151)にほぼ等距離 → 改善余地あり<br>
+      B案は当たりCRの6つのギャップ要素を注入
+    </p>
+  </div>
+</div>
+
+<script>
+if(sessionStorage.getItem('_svab')!=='1'){location.href='index.html'}
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+    if(tab.dataset.tab==='tab-full') setTimeout(initFullArticle,300);
+  });
+});
+document.querySelectorAll('.fa-view-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.fa-view-btn').forEach(function(b){b.classList.remove('active')});
+    btn.classList.add('active');
+    var mode=btn.dataset.faview;
+    var wA=document.getElementById('faFrameA');
+    var wB=document.getElementById('faFrameB');
+    wA.style.display=(mode==='b-only')?'none':'block';
+    wB.style.display=(mode==='a-only')?'none':'block';
+  });
+});
+var _faSyncInitialized=false;var _faSyncEnabled=true;
+document.getElementById('faSyncBtn').addEventListener('click',function(){
+  _faSyncEnabled=!_faSyncEnabled;
+  this.textContent=_faSyncEnabled?'同期スクロール ON':'同期スクロール OFF';
+  this.classList.toggle('off',!_faSyncEnabled);
+});
+function initFullArticle(){
+  if(_faSyncInitialized) return;
+  var iA=document.getElementById('faIframeA');
+  var iB=document.getElementById('faIframeB');
+  var wrapA=document.getElementById('faFrameA');
+  var wrapB=document.getElementById('faFrameB');
+  if(!iA||!iB) return;
+  var scrolling=false;
+  function expandAndAttach(){
+    try{
+      var docA=iA.contentDocument||iA.contentWindow.document;
+      var docB=iB.contentDocument||iB.contentWindow.document;
+      var hA=docA.documentElement.scrollHeight||docA.body.scrollHeight;
+      var hB=docB.documentElement.scrollHeight||docB.body.scrollHeight;
+      if(hA<100||hB<100){setTimeout(expandAndAttach,300);return}
+      iA.style.height=hA+'px';
+      iB.style.height=hB+'px';
+      wrapA.addEventListener('scroll',function(){
+        if(!_faSyncEnabled||scrolling) return;scrolling=true;
+        var maxA=wrapA.scrollHeight-wrapA.clientHeight;
+        var maxB=wrapB.scrollHeight-wrapB.clientHeight;
+        if(maxA>0) wrapB.scrollTop=(wrapA.scrollTop/maxA)*maxB;
+        requestAnimationFrame(function(){scrolling=false});
+      });
+      wrapB.addEventListener('scroll',function(){
+        if(!_faSyncEnabled||scrolling) return;scrolling=true;
+        var maxA=wrapA.scrollHeight-wrapA.clientHeight;
+        var maxB=wrapB.scrollHeight-wrapB.clientHeight;
+        if(maxB>0) wrapA.scrollTop=(wrapB.scrollTop/maxB)*maxA;
+        requestAnimationFrame(function(){scrolling=false});
+      });
+      _faSyncInitialized=true;
+    }catch(e){setTimeout(expandAndAttach,500)}
+  }
+  function waitLoad(iframe){return new Promise(function(r){if(iframe.contentDocument&&iframe.contentDocument.readyState==='complete') r();else iframe.addEventListener('load',r)})}
+  Promise.all([waitLoad(iA),waitLoad(iB)]).then(function(){setTimeout(expandAndAttach,500)});
+}
+window.addEventListener('load',function(){setTimeout(initFullArticle,800)});
+</script>
+</body>
+</html>
